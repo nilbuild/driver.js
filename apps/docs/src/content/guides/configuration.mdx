@@ -207,6 +207,11 @@ type Popover = {
   title?: string;
   description?: string;
 
+  // Mounts your own content in place of the description, e.g. a React or
+  // Vue component. Return a function to unmount it; it runs when the
+  // popover goes away. See React and Vue.
+  render?: (container: HTMLElement, opts: HookOpts) => void | (() => void);
+
   // Side of the element the popover sits on. It flips when it doesn't fit.
   // (default: "bottom")
   side?: "top" | "right" | "bottom" | "left";
@@ -571,6 +576,11 @@ type DriverHint = {
   popover?: {
     title?: string;
     description?: string;
+    // Your own content in place of the description, like a step's render.
+    render?: (
+      container: HTMLElement,
+      opts: { hint: DriverHint; hints: Hints }
+    ) => void | (() => void);
     side?: "top" | "right" | "bottom" | "left";
     align?: "start" | "center" | "end";
     popoverClass?: string;

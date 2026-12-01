@@ -156,6 +156,9 @@ export type Config = {
 export type Popover = {
   title?: string;
   description?: string;
+  // mounts your own content (e.g. a React or Vue component) in place of the description; return a cleanup function to
+  // unmount it, called when the popover goes away
+  render?: (container: HTMLElement, opts: HookOpts) => void | (() => void);
   side?: Side;
   align?: Alignment;
 

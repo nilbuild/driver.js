@@ -103,6 +103,56 @@ export function TourButton() {
 
 With the Pages Router, the same component works as is. To start a tour on load instead of on a click, call `startTour()` from the `useEffect`.
 
+## Components in the Popover
+
+`title` and `description` take HTML. For anything richer (a form, a chart, a video, your own design system), mount a component with `render`. It gets the popover's content container, and the function it returns runs when the popover goes away, whether the user moves to another step or the tour ends.
+
+```jsx
+import { createRoot } from "react-dom/client";
+import { flushSync } from "react-dom";
+
+const driverObj = driver({
+  steps: [
+    {
+      element: "#billing",
+      popover: {
+        title: "Pick a plan",
+        render: container => {
+          const root = createRoot(container);
+          flushSync(() => root.render(<PlanPicker onPick={() => driverObj.moveNext()} />));
+          return () => root.unmount();
+        },
+      },
+    },
+  ],
+});
+```
+
+`flushSync` renders the component before the popover is placed. Without it the popover is placed first and moves once the component has rendered, which is also what happens when its content changes size later.
+
+The component is rendered into its own root, so it doesn't see your app's context. Wrap it in the providers it needs.
+
+In Vue, mount an app the same way:
+
+```js
+import { createApp } from "vue";
+import PlanPicker from "./PlanPicker.vue";
+
+{
+  element: "#billing",
+  popover: {
+    title: "Pick a plan",
+    render: container => {
+      const app = createApp(PlanPicker, { onPick: () => driverObj.moveNext() });
+      app.mount(container);
+      return () => app.unmount();
+    },
+  },
+}
+```
+
+The content is mounted once per step: `updatePopover()` and `refresh()` leave it alone. Clicks and keys inside it are yours, so arrow keys typed into an input don't change the step. `render` also works on [hints](/docs/hints), and has no effect in the [headless build](/docs/headless-tours).
+
 ## Good to Know
 
 - A step's `element` is looked up when the step starts, so selectors can point at elements that render later.

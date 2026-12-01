@@ -9,8 +9,17 @@ _Unreleased_ lists what is merged for the next release.
 
 ## Unreleased
 
+### Added
+
+- A popover's `render` mounts your own content, such as a React or Vue component, in place of the description, and its cleanup runs when the popover goes away. Hints take it too.
+
+### Changed
+
+- The popover is placed again when its size changes, so content that renders late or grows doesn't leave it covering the element.
+
 ### Fixed
 
+- Arrow keys and Escape typed into an input inside the popover no longer move or close the tour.
 - Tab no longer gets stuck on hidden or inert controls inside the highlighted element. ([#631](https://github.com/nilbuild/driver.js/pull/631))
 
 ## 1.14.0
