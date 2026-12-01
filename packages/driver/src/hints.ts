@@ -32,6 +32,8 @@ export type HintBeacon = {
 export type HintPopover = {
   title?: string;
   description?: string;
+  // mounts your own content in place of the description; return a cleanup function, called when the popover closes
+  render?: (container: HTMLElement, opts: { hint: DriverHint; hints: Hints }) => void | (() => void);
   side?: Side;
   align?: Alignment;
   popoverClass?: string;
@@ -414,6 +416,7 @@ export function hints(config: HintsConfig = {}): Hints {
     return {
       title: hintPopover.title,
       description: hintPopover.description,
+      render: hintPopover.render && (container => hintPopover.render!(container, { hint: entry.hint, hints: api })),
 
       showButtons: showButton ? ["next"] : [],
       disableButtons: [],

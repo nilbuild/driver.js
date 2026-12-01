@@ -218,6 +218,7 @@ function resolveStepPopover(ctx: Context, element: Element, step: DriveStep): Po
     ...options,
     title: popover.title,
     description: popover.description,
+    render: popover.render && (container => popover.render!(container, hookOpts(ctx))),
 
     isGated,
     isDone: isGated && isDone(ctx, step),

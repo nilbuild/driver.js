@@ -6,7 +6,13 @@ import { isPageInteractive } from "../core/options";
 function isInPlay(ctx: Context, path: EventTarget[]): boolean {
   const region = regionOf(ctx, path);
 
-  return region === "element" || region === "allowed" || (region === "outside" && isPageInteractive(ctx));
+  // the popover counts too: an input in custom popover content keeps its arrow keys and Escape
+  return (
+    region === "popover" ||
+    region === "element" ||
+    region === "allowed" ||
+    (region === "outside" && isPageInteractive(ctx))
+  );
 }
 
 export function isKeyInPlay(ctx: Context, path: EventTarget[]): boolean {

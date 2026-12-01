@@ -28,6 +28,7 @@ export type PopoverDOM = {
 export type PopoverRenderOptions = {
   title?: string;
   description?: string;
+  render?: (container: HTMLElement) => void | (() => void);
 
   showButtons: AllowedButtons[];
   disableButtons: AllowedButtons[];
@@ -79,6 +80,47 @@ function setHtml(element: HTMLElement, html: string) {
 
   element.innerHTML = html;
   appliedHtml.set(element, html);
+}
+
+// content mounted with `render`, kept until the popover goes away so updates to the popover don't remount it
+const mounted = new WeakMap<PopoverDOM, { cleanup?: () => void }>();
+
+function unmountContent(popover: PopoverDOM) {
+  const content = mounted.get(popover);
+  if (!content) {
+    return;
+  }
+
+  mounted.delete(popover);
+  // the framework removes its own nodes on unmount, so it has to find them still in place
+  content.cleanup?.();
+  popover.description.replaceChildren();
+}
+
+function applyDescription(popover: PopoverDOM, options: PopoverRenderOptions) {
+  const { description, render } = options;
+  if (!render) {
+    unmountContent(popover);
+    if (description) {
+      setHtml(popover.description, description);
+    }
+    setDisplay(popover.description, !!description);
+    return;
+  }
+
+  setDisplay(popover.description, true);
+  if (mounted.has(popover)) {
+    return;
+  }
+
+  appliedHtml.delete(popover.description);
+  popover.description.replaceChildren();
+  const content: { cleanup?: () => void } = {};
+  mounted.set(popover, content);
+  const cleanup = render(popover.description);
+  if (typeof cleanup === "function") {
+    content.cleanup = cleanup;
+  }
 }
 
 function setDisplay(element: HTMLElement, isVisible: boolean) {
@@ -182,8 +224,7 @@ function applyFeedback(popover: PopoverDOM, options: PopoverRenderOptions) {
 }
 
 function applyPopoverContent(popover: PopoverDOM, options: PopoverRenderOptions) {
-  const { title, description, showButtons, disableButtons, showProgress, nextBtnText, prevBtnText, progressText } =
-    options;
+  const { title, showButtons, disableButtons, showProgress, nextBtnText, prevBtnText, progressText } = options;
 
   setHtml(popover.nextButton, nextBtnText);
   setHtml(popover.previousButton, prevBtnText);
@@ -196,10 +237,7 @@ function applyPopoverContent(popover: PopoverDOM, options: PopoverRenderOptions)
   }
   setDisplay(popover.title, !!title);
 
-  if (description) {
-    setHtml(popover.description, description);
-  }
-  setDisplay(popover.description, !!description);
+  applyDescription(popover, options);
 
   const showFooter = showButtons.includes("next") || showButtons.includes("previous") || showProgress;
 
@@ -306,6 +344,7 @@ export function renderPopover(anchor: Element, options: PopoverRenderOptions): P
 
   repositionPopover(popover, anchor, options.position);
   repositionOnImagesLoad(popover, anchor, options.position);
+  repositionOnResize(popover);
   if (options.scrollIntoView !== false) {
     // only as far as it takes, so it doesn't undo where the element was scrolled to
     bringInView(popoverWrapper, options.smoothScroll, { block: "nearest", inline: "nearest" });
@@ -336,6 +375,32 @@ function focusPopover(popover: PopoverDOM) {
 
 const imageTargets = new WeakMap<PopoverDOM, { anchor: Element; position: PositionOptions }>();
 const watchedImages = new WeakSet<HTMLImageElement>();
+
+const sizeObservers = new WeakMap<PopoverDOM, ResizeObserver>();
+
+// content that settles after the popover is placed (a framework that renders on its own schedule, a font loading,
+// content the app changes) would otherwise leave it misplaced or overflowing the viewport
+function repositionOnResize(popover: PopoverDOM) {
+  if (typeof ResizeObserver === "undefined" || sizeObservers.has(popover)) {
+    return;
+  }
+
+  const { wrapper } = popover;
+  let lastSize = `${wrapper.offsetWidth}x${wrapper.offsetHeight}`;
+  const observer = new ResizeObserver(() => {
+    const size = `${wrapper.offsetWidth}x${wrapper.offsetHeight}`;
+    const target = imageTargets.get(popover);
+    if (size === lastSize || !target || !wrapper.isConnected || wrapper.style.display === "none") {
+      return;
+    }
+
+    lastSize = size;
+    repositionPopover(popover, target.anchor, target.position);
+  });
+
+  observer.observe(wrapper);
+  sizeObservers.set(popover, observer);
+}
 
 function repositionOnImagesLoad(popover: PopoverDOM, anchor: Element, position: PositionOptions) {
   imageTargets.set(popover, { anchor, position });
@@ -424,6 +489,9 @@ export function destroyPopover(popover: PopoverDOM | undefined) {
     return;
   }
 
+  sizeObservers.get(popover)?.disconnect();
+  sizeObservers.delete(popover);
+  unmountContent(popover);
   destroyDriverClick(popover.wrapper);
   removeFromLayer(popover.wrapper);
 }
