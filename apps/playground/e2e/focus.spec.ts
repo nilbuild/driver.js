@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import type { Config } from "driver.js";
-import { openFixture, overlay, popover, settle, title } from "./harness";
+import { closeButton, nextButton, openFixture, overlay, popover, prevButton, settle, title } from "./harness";
 
 async function start(page: Page, config: Config) {
   await page.evaluate(config => {
@@ -63,6 +63,52 @@ test.describe("focus in a new popover", () => {
     await expect(page.locator(".driver-popover-next-btn")).toBeFocused();
     await page.keyboard.press("Enter");
     await expect(title(page)).toHaveText("Two");
+  });
+
+  test("focuses Previous on a primary pointer press before changing steps", async ({ page }) => {
+    await start(page, {
+      steps: [
+        { element: "#one", popover: { title: "One" } },
+        { element: "#two", popover: { title: "Two" } },
+      ],
+    });
+    await page.evaluate(() => window.tour.moveNext());
+    await expect(title(page)).toHaveText("Two");
+    await expect(nextButton(page)).toBeFocused();
+
+    await prevButton(page).hover();
+    await page.mouse.down({ button: "right" });
+    await expect(nextButton(page)).toBeFocused();
+    await page.mouse.up({ button: "right" });
+
+    await page.mouse.down();
+    await expect(prevButton(page)).toBeFocused();
+    await expect(title(page)).toHaveText("Two");
+    await page.mouse.up();
+    await expect(title(page)).toHaveText("One");
+  });
+
+  test("focuses Next and Close on press without activating them early", async ({ page }) => {
+    await start(page, {
+      steps: [
+        { element: "#one", popover: { title: "One" } },
+        { element: "#two", popover: { title: "Two" } },
+      ],
+    });
+    await closeButton(page).focus();
+    await nextButton(page).hover();
+    await page.mouse.down();
+    await expect(nextButton(page)).toBeFocused();
+    await expect(title(page)).toHaveText("One");
+    await page.mouse.up();
+    await expect(title(page)).toHaveText("Two");
+
+    await closeButton(page).hover();
+    await page.mouse.down();
+    await expect(closeButton(page)).toBeFocused();
+    await expect(popover(page)).toBeVisible();
+    await page.mouse.up();
+    await expect(popover(page)).toHaveCount(0);
   });
 
   test("lands on the popover itself when Next is not usable", async ({ page }) => {
