@@ -299,6 +299,14 @@ export function renderPopover(anchor: Element, options: PopoverRenderOptions): P
       }
 
       return !!target.closest(".driver-popover-prev-btn, .driver-popover-next-btn, .driver-popover-close-btn");
+    },
+    target => {
+      const button = [popover.previousButton, popover.nextButton, popover.closeButton].find(button =>
+        button.contains(target)
+      );
+      if (button && !button.disabled && !button.hasAttribute("aria-disabled")) {
+        button.focus({ preventScroll: true });
+      }
     }
   );
 

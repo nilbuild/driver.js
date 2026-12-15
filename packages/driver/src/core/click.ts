@@ -5,7 +5,8 @@ const driverClickHandlers = new WeakMap<Element, (e: MouseEvent | PointerEvent) 
 export function onDriverClick(
   element: Element,
   listener: (pointer: MouseEvent | PointerEvent) => void,
-  shouldPreventDefault?: (target: HTMLElement) => boolean
+  shouldPreventDefault?: (target: HTMLElement) => boolean,
+  onPrimaryPress?: (target: HTMLElement) => void
 ) {
   destroyDriverClick(element);
 
@@ -19,6 +20,9 @@ export function onDriverClick(
       e.preventDefault();
       e.stopPropagation();
       e.stopImmediatePropagation();
+      if (e.type === "pointerdown" && e.button === 0) {
+        onPrimaryPress?.(target);
+      }
     }
 
     if (e.type === "click") {
