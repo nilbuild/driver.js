@@ -69,7 +69,10 @@ export function refreshOverlay(ctx: Context) {
     return;
   }
 
-  overlaySvg.setAttribute("viewBox", stageViewBox());
+  const viewBox = stageViewBox();
+  if (overlaySvg.getAttribute("viewBox") !== viewBox) {
+    overlaySvg.setAttribute("viewBox", viewBox);
+  }
 }
 
 function mountOverlay(ctx: Context, stagePosition: StageDefinition, element: Element) {
