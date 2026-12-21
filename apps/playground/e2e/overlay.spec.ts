@@ -60,6 +60,23 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe("overlay paint", () => {
+  test("only writes the viewBox when the viewport changes", async ({ page }) => {
+    await highlight(page, "#two");
+    const writes = await overlay(page).evaluate(async svg => {
+      let count = 0;
+      const observer = new MutationObserver(records => (count += records.length));
+      observer.observe(svg, { attributes: true, attributeFilter: ["viewBox"] });
+      window.tour.refresh();
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      observer.disconnect();
+      return count;
+    });
+    expect(writes).toBe(0);
+
+    await page.setViewportSize({ width: 960, height: 640 });
+    await expect(overlay(page)).toHaveAttribute("viewBox", "0 0 960 640");
+  });
+
   test("is black at 70% by default and takes overlayColor and overlayOpacity", async ({ page }) => {
     await highlight(page, "#two");
     expect(await paint(page)).toEqual({ fill: "rgb(0, 0, 0)", opacity: "0.7" });
