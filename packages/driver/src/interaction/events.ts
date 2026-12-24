@@ -1,7 +1,7 @@
 import { Context } from "../core/context";
 import { refreshActiveHighlight } from "../tour/highlight";
 import { getFocusableElements } from "../core/utils";
-import { isPageInteractive } from "../core/options";
+import { isPageInteractive, stepOption } from "../core/options";
 import { initGate } from "./gate";
 import {
   handledKeys,
@@ -44,12 +44,14 @@ function trapFocus(ctx: Context, e: KeyboardEvent) {
 
   const activeElement = ctx.state.__activeElement;
   const popoverEl = ctx.state.popover?.wrapper;
+  const blockedElement =
+    stepOption(ctx, ctx.state.activeStep, "disableActiveInteraction") === true ? ctx.state.activeElement : undefined;
 
   const focusableEls = [
     ...new Set(
       getFocusableElements([
         ...(popoverEl ? [popoverEl] : []),
-        ...(activeElement ? [activeElement] : []),
+        ...(activeElement && !blockedElement ? [activeElement] : []),
         ...Array.from(document.querySelectorAll(`.${ALLOWED_CLASS}`)),
       ])
     ),
@@ -65,6 +67,11 @@ function trapFocus(ctx: Context, e: KeyboardEvent) {
     const index =
       (((startIndex + direction * offset) % focusableEls.length) + focusableEls.length) % focusableEls.length;
     const candidate = focusableEls[index];
+    // An allowed ancestor can also contain the blocked highlight.
+    if (blockedElement?.contains(candidate) && !popoverEl?.contains(candidate)) {
+      continue;
+    }
+
     candidate.focus();
     if (candidate.matches(":focus")) {
       return;

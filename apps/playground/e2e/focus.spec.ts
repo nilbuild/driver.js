@@ -126,6 +126,28 @@ test.describe("focus when Next cannot take it", () => {
 });
 
 test.describe("Tab", () => {
+  for (const allowedElements of ["#slot button", "#slot"]) {
+    test(`keeps focus out of a disabled highlight when ${allowedElements} is allowed`, async ({ page }) => {
+      await page.evaluate(() => {
+        document.querySelector("#slot")!.innerHTML = `
+          <button id="first">First</button>
+          <div id="panel"><input id="name"></div>
+          <button id="last">Last</button>
+        `;
+      });
+      await page.locator("#name").focus();
+      await start(page, {
+        disableActiveInteraction: true,
+        steps: [{ element: "#panel", allowedElements, popover: { title: "Panel", showButtons: [] } }],
+      });
+      await expect(popover(page)).toBeFocused();
+
+      await page.addStyleTag({ content: "#name { pointer-events: auto !important; }" });
+      expect(await tabThrough(page, "Tab", 3)).toEqual(["first", "last", "first"]);
+      expect(await tabThrough(page, "Shift+Tab", 3)).toEqual(["last", "first", "last"]);
+    });
+  }
+
   test("skips controls hidden with visibility in both directions", async ({ page }) => {
     await page.evaluate(() => {
       document.querySelector("#slot")!.innerHTML = `
