@@ -290,12 +290,16 @@ test.describe("focus on a plain tour", () => {
     expect(focused).toBe(true);
   });
 
-  test("focus returns to where it was when the tour ends", async ({ page }) => {
+  test("returns focus to the original button after changing steps", async ({ page }) => {
     await page.evaluate(() => window.tour.destroy());
     await page.locator("#three").focus();
     await page.evaluate(() => window.tour.drive());
     await expect(title(page)).toHaveText("One");
+    await page.keyboard.press("Enter");
+    await expect(title(page)).toHaveText("Field");
     await page.keyboard.press("Escape");
     await expect(page.locator("#three")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(page.locator("#field")).toBeFocused();
   });
 });
