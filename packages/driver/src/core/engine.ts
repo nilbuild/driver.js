@@ -4,6 +4,7 @@ import {
   cancelElementWait,
   endActivation,
   enterStep,
+  focusedPageElement,
   isCurrent,
   isWaiting,
   placeholderOf,
@@ -284,11 +285,6 @@ export function createEngine(options: Config, ui: Renderer): Driver {
       ctx.state.__activeStep ?? placeholderOf(ctx)?.step ?? ctx.state.activeStep ?? ctx.state.__activation?.step;
     const hookElement = isDummyElement(activeElement) ? undefined : activeElement;
 
-    // the keyboard goes back where it was only if the tour still has it (the user may have moved on into the page)
-    const focused = document.activeElement;
-    const hasFocus = !focused || focused === document.body || !!ctx.state.popover?.wrapper.contains(focused);
-    const activeOnDestroyed = hasFocus ? ctx.state.__activeOnDestroyed : undefined;
-
     const onDestroyStarted = ctx.config.onDestroyStarted;
     const startedStep = popoverStep(ctx) ?? ctx.state.activeStep ?? ctx.state.__activation?.step;
     if (withOnDestroyStartedHook && onDestroyStarted && startedStep) {
@@ -299,6 +295,7 @@ export function createEngine(options: Config, ui: Renderer): Driver {
 
     const onDeselected = activeStep?.onDeselected || ctx.config.onDeselected;
     const onDestroyed = ctx.config.onDestroyed;
+    const returnTarget = focusedPageElement(ctx) ? undefined : ctx.state.__activeOnDestroyed;
     const stateBeforeDestroy = removeTour();
 
     if (activeStep) {
@@ -309,8 +306,9 @@ export function createEngine(options: Config, ui: Renderer): Driver {
       onDestroyed?.(hookElement, activeStep, hookOpts(ctx, stateBeforeDestroy, reason));
     }
 
-    if (activeOnDestroyed) {
-      ui.restoreFocus(activeOnDestroyed);
+    // A hook may have moved focus after the popover was removed.
+    if (returnTarget && document.activeElement === document.body) {
+      ui.restoreFocus(returnTarget);
     }
   }
 

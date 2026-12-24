@@ -31,9 +31,15 @@ export function isCurrent(ctx: Context, activation: Activation | undefined): boo
   return ctx.state.__activation === activation;
 }
 
+export function focusedPageElement(ctx: Context) {
+  const focused = document.activeElement;
+  return focused === document.body || ctx.state.popover?.wrapper.contains(focused) ? null : focused;
+}
+
 export function enterStep(ctx: Context, stepIndex: number, keepReturnFocus: boolean) {
-  if (!ctx.state.__keepReturnFocus) {
-    ctx.state.__activeOnDestroyed = document.activeElement as HTMLElement;
+  const focused = focusedPageElement(ctx);
+  if (focused && !ctx.state.__keepReturnFocus) {
+    ctx.state.__activeOnDestroyed = focused;
   }
   ctx.state.__keepReturnFocus = keepReturnFocus;
   ctx.state.activeIndex = stepIndex;

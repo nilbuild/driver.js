@@ -91,4 +91,19 @@ describe("focus when the tour ends", () => {
     d.destroy();
     expect(focusedId()).toBe("name");
   });
+
+  it("respects focus set by onDestroyed", async () => {
+    document.getElementById("page")!.focus();
+    const d = createDriver({
+      animate: false,
+      steps: [step("#text")],
+      onDestroyed: () => document.getElementById("name")!.focus(),
+    });
+    d.drive();
+    await nextFrame();
+    expect(document.activeElement).toBe(navButton("next"));
+
+    d.destroy();
+    expect(focusedId()).toBe("name");
+  });
 });
