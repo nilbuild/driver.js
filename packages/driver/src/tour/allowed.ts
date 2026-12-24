@@ -128,9 +128,8 @@ export function isFocusWithinStep(ctx: Context, element: Element, step: DriveSte
     return false;
   }
 
-  const isInteractive = stepOption(ctx, step, "disableActiveInteraction") !== true;
-  if (!isDummyElement(element) && isInteractive && element.contains(focused)) {
-    return true;
+  if (!isDummyElement(element) && element.contains(focused)) {
+    return stepOption(ctx, step, "disableActiveInteraction") !== true;
   }
 
   return resolveAllowedElements(resolveAllowedSetting(ctx, step)).some(allowed => allowed.contains(focused));
